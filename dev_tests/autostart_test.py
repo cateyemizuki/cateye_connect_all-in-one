@@ -2,8 +2,8 @@
 # -*- coding: utf-8 -*-
 """autostart 模块测试：在临时目录模拟启动文件夹，不触碰真实开机自启。
 
-覆盖：install 创建快捷方式（PowerShell 回读校验目标路径）、is_enabled、uninstall。
-另验证 main.py --autostart status 只读可用。
+覆盖：install 创建快捷方式（PowerShell 回读校验目标路径）、is_enabled、uninstall、
+apply_desired（配置项 autostart 的应用入口，双向 + 幂等）。
 
 用法：python autostart_test.py
 """
@@ -15,8 +15,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-CLIENT_DIR = ROOT / "cateye_connect_all-in-one_client"
+CLIENT_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(CLIENT_DIR))
 
 from framework import autostart  # noqa: E402
@@ -63,14 +62,13 @@ def main() -> None:
         check("uninstall 移除快捷方式", removed is True and autostart.is_enabled(startup) is False)
         check("重复 uninstall 返回 False", autostart.uninstall(startup) is False)
 
-    # CLI 只读状态
-    proc = subprocess.run(
-        [sys.executable, "main.py", "--autostart", "status"],
-        cwd=str(CLIENT_DIR), capture_output=True, timeout=30,
-    )
-    out = proc.stdout.decode("utf-8", errors="replace")
-    check("main.py --autostart status 可用", proc.returncode == 0 and "开机自启动" in out,
-          out.strip()[:120])
+        # apply_desired：配置项 autostart 的应用入口（双向）
+        check("apply_desired(True) → installed", autostart.apply_desired(True, startup) == "installed"
+              and autostart.is_enabled(startup))
+        check("apply_desired(True) 幂等 → unchanged", autostart.apply_desired(True, startup) == "unchanged")
+        check("apply_desired(False) → removed", autostart.apply_desired(False, startup) == "removed"
+              and not autostart.is_enabled(startup))
+        check("apply_desired(False) 幂等 → unchanged", autostart.apply_desired(False, startup) == "unchanged")
 
     print()
     if FAILURES:

@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="zh-CN" data-side="local">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cateye Connect · 统一连接</title>
+<style>
+:root{color-scheme:light;--bg:#f4f6fa;--paper:#fff;--line:#dfe4ee;--ink:#192743;--dim:#586880;--blue:#344de8;--soft:#eef1ff;--shadow:0 5px 14px #26367006;--green:#178368}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.55 "Segoe UI","Microsoft YaHei",sans-serif}button,input,select{font:inherit;color:inherit}button{cursor:pointer;border:0;font-weight:600;transition:.16s}button:hover{filter:brightness(.95)}button:active{transform:translateY(1px)}button:disabled{opacity:.5;cursor:default}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #8699ff66;outline-offset:2px}h1,h2,p,ul{margin:0}h2{font-size:17px;letter-spacing:-.3px}small,.sub{color:var(--dim);font-size:13px}svg{flex-shrink:0;vertical-align:middle}svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+[hidden],[data-side=remote] .local,[data-side=local] .remote{display:none!important}
+.wrap{max-width:1136px;margin:auto;padding:0 36px}header{background:var(--paper);border-bottom:1px solid var(--line)}.row,nav,.btn,.heading,.between,.actions{display:flex;align-items:center;gap:10px}.between{justify-content:space-between}.title{font-size:19px;font-weight:650;white-space:nowrap}header .wrap{height:72px;gap:28px;display:flex;align-items:center}nav{height:100%;margin-left:22px;gap:28px}nav button,.plain{background:none;color:var(--dim);padding:6px 2px}nav button{height:100%;font-weight:500;border-bottom:3px solid transparent;padding:4px 3px 0}nav button.active{color:var(--blue);border-color:currentColor;font-weight:650}.edge{margin-left:auto;gap:16px}.tag{font-size:12px;border:1px solid var(--line);color:var(--dim);padding:3px 9px;border-radius:7px}.btn{border-radius:10px;padding:10px 17px;justify-content:center;min-height:41px;gap:7px;white-space:nowrap}.primary{background:var(--blue);color:white;box-shadow:0 3px 8px #3551ec1c}.secondary{background:var(--paper);border:1px solid var(--line)}
+main{padding:30px 0 36px}.hero{border-radius:18px;background:#202f61;color:white;padding:32px;min-height:160px;display:flex;align-items:center;justify-content:space-between;gap:22px}.stateblock{min-width:0}.hero .eyebrow{font-size:12px;color:#c9d4ff;letter-spacing:1px}.dot{width:9px;height:9px;border-radius:50%;background:#ffd087;box-shadow:0 0 0 5px #ffd08720;margin:0 4px}.online .dot{background:#75f2c7;box-shadow:0 0 0 5px #75f2c720}.hero h1{font-size:30px;font-weight:620;line-height:1.35;margin:11px 0 4px}.hero p{color:#e1e8ff;font-size:13px;overflow-wrap:anywhere}.stats{display:flex;gap:0;flex-shrink:0}.stats>div:last-child{padding-right:0}.stats>div{padding:0 28px;border-left:1px solid #fff3;display:grid;gap:3px}.stats>div:first-child{border:none;padding-left:0}.stats small{color:#c9d4ff;font-size:12px}.stats strong{font:600 18px/1.3 "Segoe UI",sans-serif;font-variant-numeric:tabular-nums;letter-spacing:.3px}.grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:20px;margin:20px 0}.col{display:flex;flex-direction:column;gap:20px}.pane{padding:25px 26px;border:1px solid var(--line);border-radius:18px;background:var(--paper);box-shadow:var(--shadow);min-width:0}.heading{gap:11px;margin-bottom:18px}.ico{width:34px;height:34px;display:grid;place-items:center;background:var(--soft);color:var(--blue);border-radius:10px}.stretch{flex:1}.label{display:block;margin:16px 0 7px;font-size:13px;font-weight:600}input:not([type=checkbox]),select{min-width:0;width:100%;padding:10px 12px;background:var(--paper);border:1px solid #cdd5e3;border-radius:9px;height:43px;outline-offset:0}input::placeholder{color:#8995ab}.address{display:grid;grid-template-columns:98px 1fr;gap:9px}.tip{font-size:12px;color:var(--dim);margin-top:8px}.switch{display:flex;gap:12px;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid var(--line);cursor:pointer}.switch:last-child{padding-bottom:0;border:none}.switch small{display:block;font-size:12px;margin-top:2px}.switch input{appearance:none;margin:0;width:38px;height:22px;border-radius:20px;flex-shrink:0;background:#b9c3d2;transition:.15s;cursor:pointer}.switch input:before{content:"";display:block;width:16px;height:16px;margin:3px;border-radius:50%;background:white;transition:.17s}.switch input:checked{background:var(--blue)}.switch input:checked:before{transform:translateX(16px)}.fields{display:grid;grid-template-columns:1fr 1fr;gap:15px}.unit{position:relative;display:block}.unit span{position:absolute;right:12px;top:11px;color:var(--dim);font-size:13px}.fields input[type=number]{padding-right:46px}.fields .label{margin-top:0}.divider{height:1px;background:var(--line);margin:20px 0}details{margin-top:18px}summary{cursor:pointer;color:var(--blue);font-size:13px;font-weight:600}.actions{justify-content:flex-end;flex-wrap:wrap}.savebar:has(#save:enabled){position:sticky}.savebar{bottom:12px;padding:14px 18px;box-shadow:0 7px 26px #2029530d;z-index:1}.savebar .sub{margin-left:6px}.list{padding:0;list-style:none}.list li{padding:11px 0;display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line);font-size:13px;overflow-wrap:anywhere}.list li:last-child{border:none;padding-bottom:0}.list li:first-child{padding-top:0}.list code{color:var(--dim);margin-left:auto;font:12px Consolas,monospace;word-break:break-all}.console{margin-top:20px}.log{max-height:420px;overflow:auto}.log div{display:grid;gap:12px;grid-template-columns:65px 45px auto;border-top:1px solid var(--line);padding:12px 0;font-size:13px;overflow-wrap:anywhere}.log time,.log b{font:12px/1.8 Consolas,monospace;color:var(--dim)}.log b{color:var(--green)}.log .warn,.log .error{color:#d87b26}.hint{color:var(--dim);font-size:12px;line-height:1.8}.err{color:#b7422d;font-size:13px}.login{max-width:416px;margin:10vh auto;padding:35px}.login h1{font-size:26px;margin:22px 0 7px}.login .btn{width:100%;margin-top:22px}.login .err{margin-top:12px}.toast{position:fixed;bottom:94px;left:50%;width:max-content;max-width:90%;transform:translateX(-50%);background:#152450;color:white;border-radius:12px;padding:13px 23px;box-shadow:0 10px 40px #0002;z-index:3}.toast.bad{background:#942f36}@media(max-width:850px){.wrap{padding:0 20px}.pane{padding:20px}.grid{gap:14px}.col{gap:14px}.hero{padding:25px}.stats>div{padding:0 17px}header .tag{display:none}header .wrap{gap:12px}nav{margin-left:8px;gap:14px}.fields{gap:12px}.list li{align-items:start;flex-direction:column;gap:4px}.list code{margin-left:0}}
+@media(max-width:720px){.wrap{padding:0 14px}main{padding-top:16px}header .wrap{height:62px}.title{font-size:16px}.grid{grid-template-columns:1fr;margin:14px 0}.hero{padding:21px;min-height:182px;border-radius:17px;align-items:stretch;flex-direction:column;gap:16px}.hero h1{font-size:25px}.stats{justify-content:space-between}.stats>div{padding:0 12px}.stats>div:last-child{padding-right:0}.stats strong{font-size:16px}.hero p{font-size:12px}.savebar{padding:12px;bottom:6px}.savebar .sub{display:none}.actions{width:100%;justify-content:space-between}.btn{padding:9px 9px;font-size:13px}.edge .labeltext{display:none}.list li{flex-direction:row;justify-content:space-between}.list code{margin-left:6px}.login{margin-top:6vh}.log div{grid-template-columns:55px 1fr;gap:6px}.log b{display:none}.heading{margin-bottom:15px}.tag{display:none}}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#111627;--paper:#1b2237;--ink:#eff2ff;--dim:#acb8d3;--line:#323c56;--blue:#97aaff;--soft:#29365e;--green:#68d0b9}.primary,.switch input:checked{background:#4159ed}input:not([type=checkbox]),select{border-color:var(--line)}.err{color:#f9ae97}}
+.secret{position:relative}.secret #token{padding-right:70px}.secret .reveal{position:absolute;right:5px;top:4px;height:35px;padding:0 13px;border-radius:6px;background:var(--soft);color:var(--blue);font-size:13px}
+
+[data-side=remote] input:disabled,[data-side=remote] select:disabled{background:var(--bg);color:var(--dim);-webkit-text-fill-color:var(--dim);border-color:var(--line);opacity:1;cursor:not-allowed}
+[data-side=remote] input[type=checkbox]:disabled{background:#b9c3d2;opacity:.72}
+[data-side=remote] .switch:has(:disabled){cursor:default;color:var(--dim)}
+
+.secret #token::placeholder{color:var(--dim);opacity:1}
+.webfields{grid-template-columns:1.35fr 1fr;margin-top:15px}
+.endpoints{margin-bottom:20px}.binding{border-top:1px solid var(--line);margin-top:14px;padding-top:14px}.binding summary{font-size:14px;overflow-wrap:anywhere}.binding .fields{grid-template-columns:repeat(4,minmax(0,1fr));margin:18px 0 12px}.binding .wide{grid-column:1/-1}.binding .fields label{min-width:0}.pending{padding:10px 16px;background:var(--soft);border-radius:8px;color:var(--blue);margin-bottom:14px}
+[data-side=remote] .btn.secondary:disabled,[data-side=remote] .reveal:disabled{color:var(--dim);background:var(--bg);opacity:.8}
+[data-side=remote] .reveal:disabled{border-left:1px solid var(--line);border-radius:0}
+[data-side=remote] input[type=checkbox]:checked:disabled{background:#74839e}
+@media(max-width:900px){.binding .fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.binding .fields{grid-template-columns:1fr}.remote.sub{font-size:0}.edge{gap:0}.actions{gap:4px}.actions .btn{font-size:12px;padding:8px}}
+</style></head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0" aria-hidden="true">
+<symbol id="link" viewBox="0 0 24 24"><path d="M10 7H8a5 5 0 000 10h2m4 0h2a5 5 0 000-10h-2M8 12h8"/></symbol>
+<symbol id="pulse" viewBox="0 0 24 24"><path d="M2 12h5l3-9 4 18 3-9h5"/></symbol>
+<symbol id="box" viewBox="0 0 24 24"><path d="M3 7l9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5m-9 5v10M7 5l10 5"/></symbol>
+<symbol id="gear" viewBox="0 0 24 24"><path d="M3 6h5m4 0h9M3 12h10m4 0h4M3 18h3m4 0h11"/><circle cx="10" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="8" cy="18" r="2"/></symbol>
+<symbol id="again" viewBox="0 0 24 24"><path d="M20 10a8 8 0 10-2 8m2-14v6h-6"/></symbol>
+<symbol id="out" viewBox="0 0 24 24"><path d="M10 3H4v18h6m7-14 5 5-5 5M9 12h12"/></symbol>
+</svg>
+<header><div class="wrap">
+<div class="title">统一连接</div>
+<nav id="nav" hidden><button id="overview" class="active">连接概览</button><button id="history">运行日志</button></nav>
+<div class="edge row"><span class="tag local">本机控制台</span><span class="remote sub">MaiBot · 远程控制台</span><button id="logout" class="plain local" hidden title="退出登录" aria-label="退出登录"><svg class="i"><use href="#out"/></svg></button></div>
+</div></header>
+<div class="wrap">
+<form class="pane login" id="login" hidden>
+<h1>登录本机控制台</h1><p class="sub">请输入启动窗口显示的控制台密码，也可查看本机配置中的 webui.password。</p>
+<label class="label" for="pass">控制台密码</label><input id="pass" placeholder="输入密码" type="password" autocomplete="current-password" required>
+<button class="btn primary">登录</button><p id="authError" class="err" role="alert"></p></form>
+<main id="app" hidden>
+<section class="hero" id="hero">
+<div class="stateblock">
+<div class="row eyebrow"><i class="dot"></i><span id="route">连接状态</span></div>
+<h1 id="state">正在读取连接状态</h1><p id="message"></p></div>
+<div class="stats"><div><small>往返延迟</small><strong id="rtt">—</strong></div><div><small>在线时长</small><strong id="uptime">—</strong></div><div><small>最近心跳</small><strong id="beat">—</strong></div></div>
+</section>
+<form id="form" autocomplete="off" hidden><fieldset id="configFields" style="padding:0;margin:0;border:0;min-width:0">
+<div class="grid">
+<div class="col">
+<section class="pane">
+<div class="heading"><span class="ico"><svg class="i"><use href="#link"/></svg></span><h2>服务端连接</h2><span class="edge tag remote">只读</span></div>
+<label class="label" for="address">Hub 地址</label>
+<div class="address"><select id="scheme" aria-label="协议"><option value="wss">WSS</option><option value="ws">WS</option></select><input id="address" placeholder="主机名或 IP:端口" spellcheck="false"></div>
+<p class="tip local">可粘贴完整的 WebSocket 地址，端口需与统一连接插件一致。</p>
+<p class="tip remote">连接设置与电脑同步，只能在本机修改。</p>
+<label class="label" for="token">连接令牌</label>
+<div class="secret"><input type="password" id="token" autocomplete="new-password" spellcheck="false" placeholder="输入 Hub 的 ws_token">
+<button type="button" class="plain reveal" id="peek" aria-controls="token" aria-pressed="false">显示</button></div>
+<p class="tip remote">只接收令牌长度，不接收令牌内容。</p>
+<details id="tlsOptions" open><summary>证书设置</summary>
+<label class="label" for="ca_file">自定义 CA 文件</label><input id="ca_file" placeholder="使用系统信任的证书">
+<label class="switch"><div>跳过证书验证<small class="local">仅供调试，未验证的链路无法远程管理和转发 World 请求</small></div><input type="checkbox" id="insecure"></label>
+
+</details></section>
+<section class="pane stretch">
+<div class="heading"><span class="ico"><svg class="i"><use href="#pulse"/></svg></span><h2>通信参数</h2></div>
+<div class="fields">
+<label><span class="label">心跳间隔</span><span class="unit"><input type="number" id="heartbeat_interval" min="5" max="60" required><span>秒</span></span></label>
+<label><span class="label">断线重试</span><span class="unit"><input type="number" id="reconnect_interval" min="1" max="120" required><span>秒</span></span></label>
+<label><span class="label">鉴权超时</span><span class="unit"><input type="number" id="auth_timeout" min="3" max="60" required><span>秒</span></span></label>
+<label><span class="label">截图上限</span><span class="unit"><input type="number" id="max_payload_mb" min="1" max="64" required><span>MiB</span></span></label>
+</div>
+<p class="tip">心跳超过 12 秒未响应会重新连接。截图同时受 Hub 单帧大小限制。</p>
+<div class="divider"></div><ul class="list"><li>客户端版本<code id="version">—</code></li><li>本次启动连接次数<code id="attempts">—</code></li></ul>
+</section></div>
+<div class="col">
+<section class="pane"><div class="heading"><span class="ico"><svg class="i"><use href="#gear"/></svg></span><h2>启动与守护</h2></div>
+<label class="switch"><div>开机自启动<small>登录 Windows 后自动运行客户端</small></div><input id="autostart" type="checkbox"></label>
+<label class="switch"><div>进程守护<small>客户端意外退出时自动恢复，正常退出不重启</small></div><input id="watchdog" type="checkbox"></label>
+</section>
+<section class="pane">
+<div class="heading"><span class="ico"><svg class="i"><use href="#box"/></svg></span><h2>本机控制台</h2><span class="edge tag remote">只读</span></div>
+<label class="switch"><div>启用控制台<small>关闭后需在电脑的 config.json 中重新开启</small></div><input id="webui_enabled" type="checkbox"></label>
+<div class="fields webfields">
+<label><span class="label">监听地址</span><input id="webui_host" required spellcheck="false"></label>
+<label><span class="label">端口</span><input type="number" id="webui_port" min="1" max="65535" required></label>
+</div>
+<label class="label" for="password">控制台密码</label><input id="password" type="password" autocomplete="new-password" minlength="8" placeholder="留空保持不变">
+<p class="tip">监听设置在下次启动时生效。<span class="local">更改密码后需重新登录。</span></p>
+</section>
+<section class="pane stretch"><div class="heading"><span class="ico"><svg class="i"><use href="#box"/></svg></span><h2>本机 API</h2></div>
+<ul class="list" id="apis"></ul>
+</section>
+</div></div>
+<section class="pane endpoints">
+<div class="between"><h2>本机接口设置</h2><button class="btn secondary" id="addBinding" type="button">添加接口</button></div>
+<p class="tip">本机接口只监听 127.0.0.1，修改后下次启动生效。<span class="local">令牌和密钥留空会保留原值。</span><span class="remote">只能在本机编辑。</span></p>
+<div id="bindings"></div>
+</section>
+<p class="pending" id="pending" hidden>监听或接口设置已保存，重启电脑端客户端后生效。</p>
+<div class="pane between savebar"><div class="sub" id="unsaved" aria-live="polite">配置已同步</div><div class="actions">
+<button type="button" class="btn secondary" id="retry"><svg class="i"><use href="#again"/></svg>立即重连</button>
+<button type="button" class="btn secondary" id="discard" style="display:none">重新读取</button>
+<button type="submit" id="save" class="btn primary" disabled>保存更改</button></div></div></fieldset></form>
+<section class="pane console remote" id="empty" hidden><div class="between"><h2>暂时无法读取电脑设置</h2><button class="btn secondary" id="refresh">刷新</button></div><p class="sub" id="emptyMessage"></p></section>
+<section class="pane console" id="console" hidden>
+<div class="heading"><span class="ico"><svg class="i"><use href="#pulse"/></svg></span><h2>运行日志</h2><small class="edge">最近 40 条 · 本次运行</small></div>
+<div class="log" id="log"></div></section>
+</main><div class="toast" id="toast" role="status" hidden></div></div>
+<script>
+const $=id=>document.getElementById(id),remote=document.documentElement.dataset.side==='remote'
+const controls=['reconnect_interval','auth_timeout','heartbeat_interval','max_payload_mb']
+const switches=['autostart','watchdog']
+let config=null,dirty=false,historyView=false,serial=0,timer,saving=false,loading=false
+function toast(msg,bad=false){
+  clearTimeout(timer)
+  $('toast').textContent=msg
+  $('toast').classList.toggle('bad',bad)
+  $('toast').hidden=false
+  timer=setTimeout(()=>$('toast').hidden=true,bad?6500:2600)
+}
+async function api(path,payload){
+  const options=payload===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)}
+  const response=await fetch('/api/'+path,{...options,signal:AbortSignal.timeout(8500)})
+  if(response.status===401)loginScreen()
+  const data=await response.json()
+  if(!response.ok||data.error)throw new Error(data.error||'请求失败')
+  return data
+}
+function loginScreen(){
+  $('app').hidden=$('nav').hidden=$('logout').hidden=true
+  tab(false)
+  $('login').hidden=false
+  // local-only
+  hideToken()
+  // /local-only
+  $('form').reset()
+  config=null
+  dirty=false
+}
+function setDirty(value){
+  dirty=value
+  $('discard').style.display='flex'
+  $('unsaved').textContent=value?'有尚未保存的更改':'配置已同步'
+  $('save').disabled=!value||saving
+}
+function parseAddress(value){
+  const match=value.trim().match(/^(wss?):\/\/(.*)$/i)
+  if(match){$('scheme').value=match[1].toLowerCase();$('address').value=match[2]}
+}
+// local-only
+let savedVisible=false,hideTimer,showSeq=0
+function hideToken(){
+  ++showSeq
+  clearTimeout(hideTimer)
+  if(savedVisible)$('token').value=''
+  savedVisible=false
+  $('token').type='password'
+  $('peek').textContent='显示'
+  $('peek').setAttribute('aria-pressed','false')
+}
+$('token').oninput=()=>{savedVisible=false}
+$('peek').onclick=async()=>{
+  const field=$('token'),button=$('peek')
+  if(field.type==='text'){hideToken();return}
+  if(!field.value && config?.token_length){
+    const seq=++showSeq
+    button.disabled=true
+    try{
+      const data=await api('local/reveal-token',{})
+      if(seq!==showSeq||field.value||document.hidden)return
+      savedVisible=true
+      field.value=data.token
+    }catch(e){toast('需要在本机登录后才能查看已保存的令牌',true);return}
+    finally{button.disabled=false}
+  }
+  field.type='text'
+  button.textContent='隐藏'
+  button.setAttribute('aria-pressed','true')
+  hideTimer=setTimeout(hideToken,15000)
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)hideToken()})
+window.addEventListener('pagehide',hideToken)
+// /local-only
+const bindingFields=[
+  ['name','接口名称'],['port','监听端口',65535],['event','上行事件'],['reply','回执命令'],
+  ['operations','允许的操作（逗号分隔）'],['field','操作字段名'],['timeout','等待秒数',3600],['body_limit','请求上限（字节）',104857600],
+  ['access_token','访问令牌','secret'],['shared_key','共享密钥','secret'],
+  ['invoke','主动调用命令'],['console_port','World 控制台端口',65535],['path','World 接口路径']
+]
+let bindingsDirty=false
+const bullets=n=>'•'.repeat(Math.min(4096,n||0))
+function bindingChanged(){
+  bindingsDirty=true
+  setDirty(true)
+}
+function addBinding(row={}){
+  const card=document.createElement('details'),title=document.createElement('summary')
+  card.className='binding'
+  card.dataset.source=row.source??''
+  card.open=row.source==null
+  title.textContent=row.name?row.name+'  ·  127.0.0.1:'+row.port:'新接口'
+  const group=document.createElement('div')
+  group.className='fields'
+  for(const [key,label,kind] of bindingFields){
+    const box=document.createElement('label'),caption=document.createElement('span'),input=document.createElement('input')
+    caption.className='label'
+    caption.textContent=label
+    input.dataset.key=key
+    input.disabled=remote
+    input.autocomplete='off'
+    input.spellcheck=false
+    if(kind==='secret'){
+      const mask=bullets(row[key+'_length'])
+      input.type=remote?'text':'password'
+      if(remote)input.value=mask
+      input.placeholder=mask||(key==='access_token'?'必填':'未设置')
+    }else{
+      if(kind){
+        input.type='number'
+        input.min=1
+        input.max=kind
+      }
+      input.value=key==='operations'?(row.operations||[]).join(', '):
+        row[key]??({field:'operation',timeout:15,body_limit:16384}[key]??'')
+      if(key==='path')box.className='wide'
+    }
+    box.append(caption,input)
+    group.append(box)
+  }
+  const remove=document.createElement('button')
+  remove.type='button'
+  remove.className='plain err'
+  remove.disabled=remote
+  remove.textContent='移除此接口'
+  remove.onclick=()=>{
+    if(!remote&&confirm('保存后此接口将从本机配置移除。确认移除？')){
+      card.remove()
+      bindingChanged()
+    }
+  }
+  card.append(title,group,remove)
+  $('bindings').append(card)
+}
+function bindingValues(){
+  return [...$('bindings').children].map(card=>{
+    const row={source:card.dataset.source===''?null:Number(card.dataset.source)}
+    for(const input of card.querySelectorAll('input')){
+      const k=input.dataset.key,v=input.value
+      if(input.type==='password'&&!v)continue
+      row[k]=k==='operations'?v.split(/[,，]/).map(v=>v.trim()).filter(Boolean):input.type==='number'?Number(v):v
+    }
+    return row
+  })
+}
+$('bindings').oninput=bindingChanged
+$('addBinding').onclick=()=>{
+  if(remote)return
+  addBinding()
+  bindingChanged()
+  $('bindings').lastChild.querySelector('input').focus()
+}
+function fill(c){
+  $('webui_enabled').checked=c.webui_enabled
+  $('webui_host').value=c.webui_host
+  $('webui_port').value=c.webui_port
+  $('pending').hidden=!c.restart_required
+  $('password').placeholder=bullets(c.password_length)||(remote?'未设置':'留空保持不变')
+  if(remote)$('password').value=bullets(c.password_length)
+  const open=new Set([...$('bindings').querySelectorAll('details[open]')].map(x=>x.dataset.source))
+  $('bindings').replaceChildren()
+  for(const row of c.endpoints||[]){
+    addBinding(row)
+    if(open.has(String(row.source)))$('bindings').lastChild.open=true
+  }
+  bindingsDirty=false
+  for(const key of controls)$(key).value=c[key]
+  for(const k of switches)$(k).checked=c[k]
+  $('ca_file').placeholder='使用系统信任的证书'
+  $('address').value=c.ws_url||''
+  parseAddress(c.ws_url||'')
+  $('ca_file').value=c.ca_file||''
+  $('insecure').checked=!!c.insecure
+  const mask='•'.repeat(Math.min(4096,c.token_length||0))
+  if(remote){
+    $('token').value=mask
+    $('token').placeholder='未设置'
+  }
+  // local-only
+  hideToken()
+  $('token').value=$('password').value=''
+  $('token').placeholder=mask||'输入 Hub 的 ws_token'
+  // /local-only
+  config=c
+  setDirty(false)
+}
+function duration(seconds){
+  return [Math.floor(seconds/3600),Math.floor(seconds/60)%60,seconds%60].map(n=>String(n).padStart(2,'0')).join(':')
+}
+const names={'system.status':'连接状态','screenshot':'桌面截图','settings.read':'读取配置','settings.update':'更新配置','coopanion_bridge_reply':'生活联动','coopanion_takeover_reply':'桌宠回执','coopanion_takeover_tool':'World 工具'}
+function render(data){
+  const s=data.status||{},c=data.settings
+  $('login').hidden=true
+  $('app').hidden=$('logout').hidden=$('nav').hidden=false
+  $('hero').classList.toggle('online',s.connected)
+  $('state').textContent=({online:'连接正常',connecting:'正在连接',setup:'等待配置',auth:'令牌不匹配',
+    refused:'端口拒绝连接',dns:'域名无法解析',timeout:'连接超时',tls:'加密握手失败',certificate:'证书校验失败',
+    heartbeat:'心跳超时',handshake:'握手失败',address:'地址有误',offline:'电脑未连接',readonly:'仅查看状态',
+    starting:'准备连接',lost:'连接中断',protocol:'服务不匹配'})[s.state]||'连接异常'
+  $('message').textContent=s.message||data.error||''
+  $('route').textContent=s.connected?(s.secured?'受信连接':'普通连接'):'连接状态'
+  $('rtt').textContent=s.rtt_ms==null?'—':s.rtt_ms+' ms'
+  $('uptime').textContent=s.connected&&s.uptime!=null?duration(s.uptime):'—'
+  $('beat').textContent=s.last_beat==null?'—':s.last_beat<2?'刚刚':s.last_beat+' 秒前'
+  $('empty').hidden=!!c
+  $('form').hidden=historyView||(!remote&&!c)
+  $('console').hidden=!historyView
+  $('configFields').disabled=!c
+  $('version').textContent=s.version||'—'
+  $('attempts').textContent=s.attempts??'—'
+  if(!c){
+    if(remote){
+      config=null
+      $('form').reset()
+      for(const k of ['webui_host','ca_file','webui_port','password','token','address']){
+        $(k).placeholder='等待电脑连接'
+        $(k).value=''
+      }
+      $('scheme').selectedIndex=-1
+      $('pending').hidden=true
+      for(const k of ['apis','bindings','log'])$(k).replaceChildren()
+      setDirty(false)
+    }
+    $('emptyMessage').textContent=(data.server?'Hub '+(data.server.tls?'WSS':'WS')+' · '+data.server.port+'　':'')+($('message').textContent)
+    return
+  }
+  if(!dirty&&(!config||config.revision!==c.revision))fill(c)
+  else if(dirty&&config.revision!==c.revision)$('unsaved').textContent='另一端已修改，请重新读取'
+  $('apis').replaceChildren(...(s.commands||[]).filter(k=>!k.startsWith('settings.')).map(k=>{
+    const li=document.createElement('li'),code=document.createElement('code')
+    li.textContent=names[k]||'扩展接口'
+    code.textContent=k
+    li.append(code)
+    return li
+  }))
+  $('log').replaceChildren(...(data.logs||[]).slice().reverse().map(x=>{
+    const row=document.createElement('div'),time=document.createElement('time'),level=document.createElement('b')
+    time.textContent=x.time
+    level.textContent=x.level.toUpperCase()
+    level.className=x.level
+    row.append(time,level,document.createTextNode(x.message))
+    return row
+  }))
+}
+async function load(){
+  if(loading||saving)return
+  loading=true
+  const rev=++serial
+  try{
+    const data=remote?await window.maibot.query('overview',{}):await api('status')
+    if(serial===rev)render(data)
+  }catch(e){
+    if(serial===rev&&$('login').hidden)render({status:{state:'lost',message:'无法读取状态，请检查控制台服务或刷新页面'}})
+  }finally{loading=false}
+}
+$('form').oninput=()=>setDirty(true)
+$('address').oninput=()=>parseAddress($('address').value)
+$('form').onsubmit=async e=>{
+  e.preventDefault()
+  if(!config||saving)return
+  const patch=Object.fromEntries(controls.map(k=>[k,Number($(k).value)]))
+  const revision=config.revision
+  for(const k of switches)patch[k]=$(k).checked
+  // local-only
+  const a=$('address').value.trim()
+  patch.ws_url=a?$('scheme').value+'://'+a:''
+  patch.webui_enabled=$('webui_enabled').checked
+  patch.webui_host=$('webui_host').value
+  patch.webui_port=Number($('webui_port').value)
+  if(bindingsDirty)patch.endpoints=bindingValues()
+  patch.insecure=$('insecure').checked
+  patch.ca_file=$('ca_file').value
+  if($('password').value)patch.password=$('password').value
+  if(!savedVisible && $('token').value)patch.token=$('token').value
+  hideToken()
+  // /local-only
+  ++serial
+  saving=true
+  $('save').disabled=true
+  try{
+    const data=remote?await window.maibot.action('save',{revision,...patch}):await api('config/framework',{patch,revision})
+    if(data.error||!data.settings)throw new Error(data.error||'未收到本机保存确认，请重新读取')
+    fill(data.settings)
+    render(data)
+    if(patch.password)loginScreen()
+    toast(patch.password?'密码已更新，请重新登录':'已保存到电脑')
+  }catch(err){toast(err.message,true)}
+  finally{saving=false;$('save').disabled=!dirty}
+}
+$('login').onsubmit=async e=>{
+  e.preventDefault()
+  try{await api('auth/verify',{password:$('pass').value});$('pass').value=$('authError').textContent='';await load()}
+  catch(err){$('authError').textContent=err.message}
+}
+$('logout').onclick=async()=>{try{await api('auth/logout',{});loginScreen()}catch(e){toast(e.message,true)}}
+$('retry').onclick=async()=>{try{await api('action/reconnect',{});toast('已使用保存的配置重连');await load()}catch(e){toast(e.message,true)}}
+$('discard').onclick=()=>{config=null;setDirty(false);load()}
+$('refresh').onclick=load
+function tab(logs){
+  // local-only
+  hideToken()
+  // /local-only
+  historyView=logs
+  $('history').classList.toggle('active',logs)
+  $('overview').classList.toggle('active',!logs)
+  $('console').hidden=!logs
+  $('form').hidden=logs||(!remote&&!config)
+}
+$('history').onclick=()=>tab(true)
+$('overview').onclick=()=>tab(false)
+load()
+setInterval(()=>{if(!document.hidden&&$('login').hidden)load()},remote?5000:2500)
+</script></body></html>

@@ -1,31 +1,17 @@
-#!/usr/bin/env python
-# -*- coding: utf-8 -*-
-"""端到端回环测试：真实 hub 服务端（ws_server.ConnectionHub）↔ 真实本地框架。
-
-ws_server.py 只依赖 websockets 与 protocol.py，不需要 maibot_sdk，
-因此可以在没有 MaiBot 的机器上验证真实服务端代码路径：
-  1. 本地框架连接 + 鉴权 + 插件注册表上报
-  2. call 模式：send_and_wait 同步等待响应（preset 列表）
-  3. 未知命令：hub 直接报错（不发往本地）
-  4. submit 模式：异步提交 → on_response 回调收到 (call_ref, result, error)
-
-用法：python loopback_test_hub.py
-"""
-
+"""真实 Hub 和客户端的回调、重连及在途清理回归。"""
 from __future__ import annotations
 
 import asyncio
 import importlib
-import subprocess
 import sys
 import time
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+CLIENT_DIR = Path(__file__).resolve().parent.parent
+ROOT = CLIENT_DIR.parent
 sys.path.insert(0, str(ROOT))
 
 HUB_PKG = "cateye_connect_all-in-one_on_maibot"
-CLIENT_DIR = ROOT / "cateye_connect_all-in-one_client"
 PORT = 18766
 TOKEN = "test"
 
@@ -66,12 +52,8 @@ async def main() -> None:
     await hub.start("127.0.0.1", PORT, TOKEN, 10 * 1024 * 1024)
     print(f"[i] 真实 hub 监听 127.0.0.1:{PORT}，启动本地框架...")
 
-    proc = subprocess.Popen(
-        [sys.executable, "main.py", "--ws", f"ws://127.0.0.1:{PORT}", "--token", TOKEN],
-        cwd=str(CLIENT_DIR),
-        stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT,
-    )
+    from desktop_fixture import connect
+    desktop = await connect(CLIENT_DIR, PORT, TOKEN)
     try:
         # 等待连接建立
         for _ in range(50):
@@ -79,21 +61,11 @@ async def main() -> None:
                 break
             await asyncio.sleep(0.2)
         check("本地框架连接 + 鉴权 + 注册表上报", hub.connected)
-        check("注册表包含 cateye_deepseek_harness",
-              any(p.get("name") == "cateye_deepseek_harness" for p in hub.registry),
-              str(hub.registry))
-        check("known_commands 含 6 个命令",
-              {"deepseek", "screenshot", "cmd_start", "cmd_stop", "run", "preset"} <= hub.known_commands,
-              str(sorted(hub.known_commands)))
-
-        # call 模式：preset 列表（无副作用）
-        payload = protocol.make_request("call-1", "preset", {"name": "__no_such_preset__"}, "42")
-        resp = await hub.send_and_wait(payload, timeout=15)
-        check("call: preset 列表响应", "可用预设" in resp.get("error", ""), str(resp))
-        payload = protocol.make_request("call-2", "preset", {"name": "__no_such_preset__"}, "42")
-        resp = await hub.send_and_wait(payload, timeout=15)
-        check("call: user_id 透传不影响响应", isinstance(resp.get("error"), str))
-
+        check("注册表只有本地 API", {p["name"] for p in hub.registry} == {"desktop.api"})
+        check("只注册明确开放的 API", set(hub.known_commands) ==
+              {"system.status","screenshot","settings.read","settings.update"})
+        resp = await hub.send_and_wait(protocol.make_request("call-1", "system.status", {}, "42"), 5)
+        check("call: 状态响应", resp.get("data", {}).get("connected") is True, str(resp))
         # 未知命令：hub 侧直接拒绝
         payload = protocol.make_request("call-3", "__not_exist__", {}, "42")
         resp = await hub.send_and_wait(payload, timeout=15)
@@ -101,7 +73,7 @@ async def main() -> None:
               "本地未加载可处理" in resp.get("error", ""), str(resp))
 
         # submit 模式：异步提交 → 回调
-        payload = protocol.make_request("submit-1", "preset", {"name": "__no_such_preset__"}, "42")
+        payload = protocol.make_request("submit-1", "system.status", {}, "42")
         await hub.submit(payload, reply_api="test.plugin.on_result", call_ref="stream-abc")
         for _ in range(50):
             if callback_results:
@@ -109,9 +81,10 @@ async def main() -> None:
             await asyncio.sleep(0.2)
         cb = callback_results[0] if callback_results else {}
         check("submit: 回调被触发且带 call_ref/result/error",
-              cb.get("call_ref") == "stream-abc" and "可用预设" in cb.get("error", "") and
+              cb.get("call_ref") == "stream-abc" and not cb.get("error") and
               cb.get("reply_api") == "test.plugin.on_result", str(cb))
 
+        await desktop.close()
         # 踢线竞态回归：新连接顶掉旧连接后，hub.connected 必须仍为新连接（不得被旧连接收尾误清）
         import websockets
 
@@ -161,11 +134,7 @@ async def main() -> None:
         else:
             print("回环测试全部通过")
     finally:
-        proc.terminate()
-        try:
-            proc.wait(timeout=5)
-        except subprocess.TimeoutExpired:
-            proc.kill()
+        await desktop.close()
         await hub.stop()
 
 

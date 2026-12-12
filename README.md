@@ -1,117 +1,49 @@
-# Cateye Connect All-in-One
+# Cateye Connect 桌面客户端
 
-MaiBot 与本地 PC 之间的**统一 WebSocket 连接**架构。由旧版一对插件
-（`maibot-deepseek-harness-connect` + `maibot-deepseek-harness-client`）拆分而来，
-连接职责与业务职责分离，两端均预留插件接入 API。
+Cateye Connect 的 Windows 本地端程序，通过一条 WebSocket / WSS 连接与 MaiBot 插件端交换 API 请求、响应和事件。桌面端仅提供固定能力（屏幕截图、本机控制台、开机自启动、进程守护）与声明式回环接口转发，业务逻辑统一放在 MaiBot 插件侧；Coopanion 继续使用原有 World 联动。
 
-> 本仓库只分发**连接层**：① MaiBot 统一连接插件（hub）与 ③ 本地连接框架。
-> 原先随仓库分发的业务插件（② `cateye_maibot-deepseek-harness-connect` MaiBot 端、
-> ④ `cateye_connect_all-in-one_client/plugins/cateye_deepseek_harness` 本地端）
-> 已从本仓库移除；如需纵深业务能力，请按下文「预留 API」自行接入或另行获取。
+- **配套 MaiBot 插件端仓库**：[cateye_connect_all-in-one_on_maibot](https://github.com/cateyemizuki/cateye_connect_all-in-one_on_maibot)（插件 ID：`cateye.connect-hub`）
+- **本仓库（本地桌面端）**：[cateye_connect_all-in-one](https://github.com/cateyemizuki/cateye_connect_all-in-one)
 
-## 架构
+## 安装与启动
 
-```
-QQ ⇄ MaiBot
-  ├─ ① cateye.connect-hub（MaiBot 统一连接插件）
-  │    · 唯一持有 WS 服务端（默认 0.0.0.0:8765，token 鉴权，单客户端）
-  │    · 对其他 MaiBot 插件暴露公共 API：call / submit / screenshot / status / subscribe / unsubscribe
-  │    · 截图命令 /sj（/screenshot）由本插件直接提供（模糊策略与限流集中在此，
-  │      多屏时发送主屏截图）
-  │
-  └─ WS（协议 v2，见 docs/protocol-v2.md）
-       ⬑ ③ cateye_connect_all-in-one_client（本地框架）
-            · WS 客户端：重连、TLS、鉴权（上报插件注册表）、命令路由、事件上行
-            · 插件加载器：扫描 plugins/*/（plugin.json + create_plugin）
-            · 自带 WebUI（默认 http://127.0.0.1:8766）：编辑框架与各插件的配置文件
-            ⬑ plugins/<你的插件>（本地业务插件，自行开发，见 docs/dev-local-plugin.md）
-```
+1. 先在 MaiBot 中安装并启用配套插件 [cateye_connect_all-in-one_on_maibot](https://github.com/cateyemizuki/cateye_connect_all-in-one_on_maibot)，在插件配置里设置唯一的 `connection.ws_token`，确认监听地址、端口（默认 `8765`）及 WSS 开关。
+2. 在 Windows 安装 Python 3.11 或更高版本，运行根目录的 `启动客户端.cmd`。首次启动会自动创建 `.venv` 环境并生成 `config.json`，控制台窗口会输出本机控制台的初始登录密码（也会保存在本目录 `config.json` 中）。
+3. 打开本机控制台 `http://127.0.0.1:8766`，粘贴完整 Hub 地址或选择 `WSS` / `WS` 后填写主机与端口，再填入连接令牌。如使用私有 CA 签发的 WSS 证书，在“证书与登录”中选择本机 CA 文件路径。保存后即自动连接。
+   - 本客户端直连 Hub 自身的连接端口与令牌，不需要 MaiBot 宿主管理密码。
+4. 在 MaiBot WebUI 侧栏打开“统一连接”页面即可远程查看运行状态与日志，并调整开机自启动、进程守护、心跳间隔、重试等待、鉴权超时和截图上限（跨机器远程管理需使用经过证书校验的 WSS，或本机回环连接）。
+5. 安全性约定：
+   - 本机登录后可点击“显示”查看连接令牌，15 秒后自动重新隐藏；控制台密码和接口密钥仅显示占位符，留空保存会保留原值。
+   - 连接地址、证书、本机控制台设置和 World 接口配置在 MaiBot 侧灰显只读，配置同步仅传递令牌、登录密码与接口凭据的长度，不传输明文。
+   - 更改控制台密码后需重新登录；控制台监听地址、端口、启用状态与本机接口改动在下次启动时生效。若关闭了本机控制台，将 `config.json` 中的 `webui.enabled` 改回 `true` 并重启客户端即可恢复。
 
-| 组件 | 目录 | 运行位置 | 职责 |
-|---|---|---|---|
-| ① 统一连接插件 | `cateye_connect_all-in-one_on_maibot/` | MaiBot 插件目录 | 连接通道 + 对内 API + /sj 截图命令 |
-| ③ 本地框架 | `cateye_connect_all-in-one_client/` | 本地 PC | 连接 + 插件加载 + 路由 |
+## 声明式本机接口与迁移
 
-## 快速开始
+- 程序不再扫描旧版 `plugins` 目录，也无需安装双端业务插件；截图能力已内置，聊天权限与模糊策略由 MaiBot 插件侧控制。
+- 从旧版本升级时，保留本目录的 `config.json` 和 `transport/` 目录即可；旧版的远程配置和截图开关会在升级时自动清理（两项现已固定开启）。
+- 如需转发本机服务（例如生活联动或 Coopanion World），可参考 `endpoints.example.json` 复制需要的条目到 `endpoints.json`（JSON 数组），填入本机凭据后重启客户端；也可在本机控制台的“本机接口设置”中直接新增、修改或移除（下次启动生效）。无需转发时可省略 `endpoints.json`：
+  - `life`：使用原生活联动端口 `8769` 与 `access_token`。
+  - `desktop`：使用接管端口 `8770`、`access_token`、`shared_key` 与本机 World 控制台端口 `console_port`（默认 `17788`）。
+- 每项独立使用本机 Bearer 令牌，且仅绑定回环地址；只有本机配置文件决定允许调用的路径。切勿将 `config.json`、`endpoints.json`、备份文件、私钥或日志提交到仓库。
 
-### MaiBot 端
+## 心跳、守护与故障排查
 
-1. 把 ① 复制到 MaiBot 的插件目录（旧插件 `maibot-community.deepseek-harness-connect`
-   需先停用/移除，避免 8765 端口冲突）。
-2. 在 ① 的配置（WebUI 或 config.toml）设置 `connection.ws_token`：
-   未设置时插件正常加载但 WS 服务不启动（仅告警），设置后保存配置即自动启动。
-3. 重启 MaiBot。
+客户端默认每 15 秒发送一次 WebSocket Ping，等待 12 秒无响应则主动断开并重连；Hub 端亦独立检查心跳。令牌错误会暂停重试，本机控制台保持可用。
 
-### 本地端
+进程守护默认开启：工作进程异常退出后按 2、4、8 秒指数退避自动拉起（上限 60 秒），记录在 `watchdog.log`；正常 `Ctrl+C`、端口冲突或关闭终端不会反复拉起。关闭进程守护不影响网络断线自动重连。Windows 登录自启动沿用原有启动菜单快捷方式，两端均可开关。
 
-1. 进入 `cateye_connect_all-in-one_client/`，运行 `启动客户端.cmd`
-   （首次运行自动建 venv、装依赖、从 `config.example.json` 生成 `config.json`，
-   并自动生成 WebUI 访问密码）。
-2. 浏览器打开 WebUI `http://127.0.0.1:8766`（密码见 `config.json` 的
-   `webui.password` 或控制台日志），在「框架配置」里填 `ws_url`/`token`，
-   保存后自动重连。
-3. 自建业务插件放入 `cateye_connect_all-in-one_client/plugins/<你的插件>/`，
-   框架启动时自动加载（握手时上报命令注册表，hub 据此校验命令）。
+| 运行日志 | 排查建议 |
+| --- | --- |
+| 域名解析失败 | 核对主机名与 DNS 配置。 |
+| 目标拒绝连接 | 核对 Hub 端口、监听地址与 MaiBot 端启动日志。 |
+| 连接超时 | 检查路由、端口转发与防火墙（超时本身不能证明端口关闭）。 |
+| TLS 或 WebSocket 握手失败 | 确认 `ws`/`wss` 协议匹配、证书域名与信任链有效，反向代理已启用 WebSocket 升级。 |
+| 令牌不匹配 | 服务已收到连接，对齐两端 `ws_token` 后保存，或在服务端修正后点击“立即重连”。 |
 
-## 命令
+## 开发与文档
 
-| 命令 | 说明 | 超时 |
-|---|---|---|
-| `/视奸`（/sj、/screenshot） | 本地截图（非管理员高斯模糊；多屏逐屏抓取，发送主屏） | command_timeout |
-
-> 截图命令由 ① 统一连接插件提供。其余业务命令（对话 / 持久 CMD / 运行 / 预设等）
-> 由各自的业务插件自行注册，本仓库不再自带。
-
-## 预留 API（接入更多插件）
-
-- **MaiBot 侧**：任何插件依赖 `cateye.connect-hub` 后，即可
-  `await self.ctx.api.call("cateye.connect-hub.call", command=..., args=...)`
-  与本地端任意已注册命令通信；需要截图时直接调
-  `cateye.connect-hub.screenshot`（多屏时返回每屏一张截图、主屏恒在第 0 位，
-  兼容键 `image_base64` 恒为主屏——未做多图识别的插件直接用它，无需自建连接；
-  多屏兼容写法详见 [docs/dev-maibot-plugin.md](docs/dev-maibot-plugin.md) §6）；
-- **本地侧**：在 `cateye_connect_all-in-one_client/plugins/` 下按规范新建目录即可被
-  框架自动加载；详见 [docs/dev-local-plugin.md](docs/dev-local-plugin.md)。
-- **协议**：帧格式与扩展点见 [docs/protocol-v2.md](docs/protocol-v2.md)。
-
-## 联调工具
-
-`dev_tests/loopback_test_screenshot.py`：真实 hub ↔ 真实本地框架的多屏截图端到端回环
-（验证 result=主屏、data.screens 明细、blur 路径；用客户端 venv 运行，不写 config.json）。
-
-`dev_tests/mock_hub.py`：不启动 MaiBot 即可测试本地框架与插件
-（模拟 hub 的鉴权、未知命令、preset 列表）：
-
-```
-cd cateye_connect_all-in-one_client
-python ../dev_tests/mock_hub.py --port 18765 --token test
-# 另开终端：
-python main.py --ws ws://127.0.0.1:18765 --token test
-```
-
-> `dev_tests/` 中另有若干针对本机完整工作区的用例（`smoke_test_maibot_plugins.py`
-> 等），它们假定工作区中存在本仓库已不再分发的业务插件；仅 `mock_hub.py` 这条联调
-> 流程可在本仓库内独立跑通。
-
-## 目录速览
-
-```
-cateye_connect_all-in-one/
-├── .gitattributes                              行尾约定（.cmd/.bat 强制 CRLF）
-├── LICENSE                                     MIT 许可证
-├── README.md                                   本文件
-├── docs/                                       协议与开发指南
-├── dev_tests/                                  mock hub 与冒烟测试
-├── cateye_connect_all-in-one_on_maibot/        ① 统一连接插件
-└── cateye_connect_all-in-one_client/           ③ 本地框架（plugins/ 放自建插件）
-```
-
-## 版本记录
-
-| 版本 | 日期 | 变更 |
-|---|---|---|
-| ① v1.1.0 / ④ v1.1.0 | 2026-10-27 | **多屏截图兼容**：截图改为逐屏抓取（修复副屏在负坐标区时拼接错位/尺寸错误），`screenshot` API 新增 `screens`/`screen_count`（主屏恒第 0 位），兼容键 `image_base64` 恒为主屏；/sj 多屏时发主屏；响应帧支持可选 `data` 透传，`auth_ok` 通告 `max_frame_mb`，负载超限自动降级为只回主屏（`connection.max_frame_mb` 默认 10→25）；WebUI 配置补段级英文翻译（`__ui_i18n__`） |
-
-## 许可证
-
-本项目（①③ 两个连接层组件）以 [MIT](LICENSE) 协议发布。
+- [连接协议 v2](docs/protocol-v2.md)
+- [桌面 API 与 MaiBot 插件接入](docs/dev-maibot-plugin.md)
+- [版本变更记录](CHANGELOG.md)
+- **WebUI 页面同步**：本机页面位于 `framework/webui/static/index.html`，与 MaiBot 插件端共用同一套自包含 HTML 源码。当本地端与插件端仓库同级放置时，运行 `python dev_tests/sync_panel.py` 即可生成供插件端加载的 `webui/index.html`（也支持 `--dest <路径>` 指定输出文件）。
+- **回归测试**：本地端测试脚本位于 `dev_tests/`（联调测试默认查找同级兄弟目录 `../cateye_connect_all-in-one_on_maibot`）。

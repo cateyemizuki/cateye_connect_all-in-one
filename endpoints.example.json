@@ -1,0 +1,38 @@
+[
+  {
+    "name": "life",
+    "port": 8769,
+    "access_token": "",
+    "event": "coopanion.bridge.request",
+    "reply": "coopanion_bridge_reply",
+    "operations": [
+      "events",
+      "attachment",
+      "status",
+      "persona",
+      "send"
+    ],
+    "field": "operation",
+    "timeout": 22,
+    "body_limit": 16384
+  },
+  {
+    "name": "desktop",
+    "port": 8770,
+    "access_token": "",
+    "shared_key": "",
+    "event": "coopanion.takeover.request",
+    "reply": "coopanion_takeover_reply",
+    "operations": [
+      "poll",
+      "input",
+      "media"
+    ],
+    "field": "op",
+    "timeout": 10,
+    "body_limit": 9437184,
+    "console_port": 17788,
+    "invoke": "coopanion_takeover_tool",
+    "path": "/api/webui/providers/world:cateye-coopanion-takeover/panels/chat/native-tool"
+  }
+]

@@ -1,10 +1,10 @@
 @echo off
 chcp 65001 >nul
 setlocal enabledelayedexpansion
-title Cateye Connect 本地端框架
+title Cateye Connect 桌面客户端
 
 echo ========================================
-echo   Cateye Connect - 本地端框架
+echo   Cateye Connect - 桌面客户端
 echo ========================================
 echo.
 
@@ -15,16 +15,6 @@ if !errorlevel! neq 0 (
     echo [X] 未找到 Python，请先安装 Python 3.11+
     pause
     exit /b 1
-)
-
-if not exist "config.json" (
-    echo [!] 未找到 config.json
-    echo     正在从 config.example.json 复制模板...
-    copy "config.example.json" "config.json" >nul
-    echo [OK] 已创建 config.json，请编辑填入 ws_url/token
-    echo     文件位置: !cd!\config.json
-    pause
-    exit /b 0
 )
 
 set VENV_DIR=!cd!\.venv
@@ -65,9 +55,8 @@ if !NEED_INSTALL! equ 1 (
     echo [OK] 依赖安装完成
 )
 
-echo [>] 启动框架...
+echo [>] 启动客户端与进程守护...
 echo.
 
-"%PYTHON%" main.py
-
-pause
+"%PYTHON%" -B main.py
+if errorlevel 1 pause

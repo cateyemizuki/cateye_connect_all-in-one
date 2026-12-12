@@ -1,33 +1,19 @@
-#!/usr/bin/env python
-# -*- coding: utf-8 -*-
-"""多屏截图端到端回环测试：真实 hub 服务端 ↔ 真实本地框架 ↔ 真实截图处理。
-
-在 loopback_test_hub.py 基础上只验证 screenshot 链路（不写 config.json，
-连接参数经 --ws/--token 覆盖）：
-  1. response.result 恒为主屏截图（primary=True 的那一项）
-  2. data.screens 每屏一项、主屏在第 0 位，元数据齐全（left/top/width/height）
-  3. blur 参数路径可用
-
-用法（用客户端 venv 运行，需 websockets + PIL）：
-  python dev_tests/loopback_test_screenshot.py
-"""
-
+"""真实桌面截图的本机回环测试，不写配置、不保存图像。"""
 from __future__ import annotations
 
 import asyncio
 import base64
 import importlib
 import struct
-import subprocess
 import sys
 import time
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+CLIENT_DIR = Path(__file__).resolve().parent.parent
+ROOT = CLIENT_DIR.parent
 sys.path.insert(0, str(ROOT))
 
 HUB_PKG = "cateye_connect_all-in-one_on_maibot"
-CLIENT_DIR = ROOT / "cateye_connect_all-in-one_client"
 PORT = 18768
 TOKEN = "test"
 
@@ -66,12 +52,8 @@ async def main() -> int:
     await hub.start("127.0.0.1", PORT, TOKEN, 25 * 1024 * 1024)
     print(f"[i] hub 监听 127.0.0.1:{PORT}，启动本地框架...")
 
-    proc = subprocess.Popen(
-        [sys.executable, "main.py", "--ws", f"ws://127.0.0.1:{PORT}", "--token", TOKEN],
-        cwd=str(CLIENT_DIR),
-        stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT,
-    )
+    from desktop_fixture import connect
+    desktop = await connect(CLIENT_DIR, PORT, TOKEN)
     try:
         for _ in range(50):
             if hub.connected:
@@ -111,11 +93,7 @@ async def main() -> int:
         check("blur=8 响应正常", not resp2.get("error") and resp2.get("result", "").startswith("iVBORw0"),
               f"{len(resp2.get('result', ''))} chars")
     finally:
-        proc.terminate()
-        try:
-            proc.wait(timeout=5)
-        except subprocess.TimeoutExpired:
-            proc.kill()
+        await desktop.close()
         await hub.stop()
 
     print()

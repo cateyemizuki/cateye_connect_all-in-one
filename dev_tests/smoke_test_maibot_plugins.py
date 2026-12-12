@@ -1,9 +1,9 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
-"""冒烟测试：用 maibot_sdk stub 导入两个 MaiBot 端插件并实例化。
+"""冒烟测试：用 maibot_sdk stub 导入统一连接 MaiBot 端插件并实例化。
 
 验证（不需要真实 MaiBot 环境）：
-  1. 两个插件 plugin.py 可导入（相对导入、语法正确）
+  1. 统一连接插件 plugin.py 可导入（相对导入、语法正确）
   2. create_plugin() 正常返回实例
   3. 装饰器（@Command / @API）正确挂载组件元数据，组件名无重复
   4. 配置模型可实例化
@@ -18,7 +18,7 @@ import sys
 import types
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
 FAILURES: list[str] = []
@@ -114,7 +114,6 @@ def main() -> None:
     modules = {}
     for dir_name, label in (
         ("cateye_connect_all-in-one_on_maibot", "cateye.connect-hub"),
-        ("cateye_maibot-deepseek-harness-connect", "cateye.deepseek-harness-connect"),
     ):
         try:
             mod = importlib.import_module(f"{dir_name}.plugin")
@@ -127,11 +126,8 @@ def main() -> None:
     print("[2] 组件注册检查")
     expect = {
         "cateye.connect-hub": {
-            "API": {"call", "submit", "screenshot", "status", "subscribe", "unsubscribe"},
+            "API": {"call", "submit", "screenshot", "status", "subscribe", "unsubscribe", "desktop_overview", "desktop_save"},
             "Command": {"take_screenshot"},
-        },
-        "cateye.deepseek-harness-connect": {
-            "Command": {"deepseek_chat", "cmd_run", "cmd_stop", "run_program", "run_preset"}
         },
     }
     for label, wants in expect.items():

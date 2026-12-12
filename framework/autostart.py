@@ -3,10 +3,10 @@
 在当前用户的启动文件夹（%APPDATA%\\Microsoft\\Windows\\Start Menu\\Programs\\Startup）
 创建/移除指向 启动客户端.cmd 的快捷方式（最小化窗口启动）。
 
-入口：
-  python main.py --autostart on|off|status
-  框架根目录的 开机自启-开启.cmd / 开机自启-关闭.cmd
-  WebUI 状态页的「开机自启动」开关
+期望状态由配置项 `autostart`（config.json）声明：
+  - WebUI「框架配置」页修改并保存 → 立即创建/移除快捷方式
+  - 框架启动时若配置为 true 且快捷方式缺失 → 自动补建（只建不删；
+    移除请通过 WebUI 开关，避免误删）
 """
 
 from __future__ import annotations
@@ -104,3 +104,18 @@ def uninstall(startup: Path | None = None) -> bool:
         target.unlink()
         return True
     return False
+
+
+def apply_desired(enabled: bool, startup: Path | None = None) -> str:
+    """把快捷方式状态调整为期望状态（配置项 autostart 的应用入口）。
+
+    返回 "installed" / "removed" / "unchanged"。
+    """
+    current = is_enabled(startup)
+    if enabled and not current:
+        install(startup)
+        return "installed"
+    if not enabled and current:
+        uninstall(startup)
+        return "removed"
+    return "unchanged"

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+from collections import deque
 
 _LEVEL_TAGS = {"info": "[i]", "warn": "[!]", "error": "[X]"}
 
@@ -10,6 +11,7 @@ _LEVEL_TAGS = {"info": "[i]", "warn": "[!]", "error": "[X]"}
 class Logger:
     def __init__(self, prefix: str = ""):
         self.prefix = prefix
+        self.entries = deque(maxlen=100)
 
     def child(self, prefix: str) -> "Logger":
         """带模块前缀的子 logger。"""
@@ -19,6 +21,7 @@ class Logger:
         text = msg % args if args else msg
         ts = datetime.now().strftime("%H:%M:%S")
         name = f" [{self.prefix}]" if self.prefix else ""
+        self.entries.append(dict(time=ts, level=level, message=text))
         print(f"{ts} {_LEVEL_TAGS.get(level, '[i]')}{name} {text}", flush=True)
 
     def info(self, msg: str, *args) -> None:

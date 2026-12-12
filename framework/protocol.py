@@ -1,6 +1,6 @@
 """Cateye Connect 协议 v2 — 常量与帧工具（本地端副本）。
 
-协议完整规范见 cateye_connect_all-in-one/docs/protocol-v2.md。
+协议完整规范见本仓库 docs/protocol-v2.md。
 两端各自持有一份等价实现，帧结构以文档为准。
 """
 
